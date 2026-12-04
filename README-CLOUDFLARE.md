@@ -46,7 +46,7 @@ Secrets:
 Variable:
 - `CLOUDFLARE_WORKER_URL` — full HTTPS Worker URL, for example `https://support-system.YOUR_SUBDOMAIN.workers.dev`.
 
-Pushes to `cloudflare-workers-d1` run type-checking, apply remote D1 migrations, upload Worker secrets, deploy the Worker, and register the Telegram webhook. Do not add AWS credentials to this workflow.
+Pushes to `cloudflare-workers-d1` run type-checking, apply remote D1 migrations, upload Worker secrets, and deploy the Worker. **Deployment does not change the live Telegram webhook.** The webhook cutover is a separate manual workflow named `Cut over Telegram webhook to Cloudflare`; it requires the explicit confirmation value `CUTOVER` and the `CLOUDFLARE_WORKER_URL` repository variable. Do not add AWS credentials to either workflow.
 
 ## Local development
 
@@ -68,7 +68,7 @@ ADMIN_TELEGRAM_ID=...
 
 - The AWS branch and its workflow are not changed by this migration.
 - Do not register the Cloudflare webhook against the live bot until D1 is configured and the new Worker has passed end-to-end tests.
-- The deployment workflow registers the webhook after a successful deployment. Run it only when intentionally ready to cut over.
+- Deployments never register or replace the webhook. Run the separate manual cutover workflow only when intentionally ready to switch production traffic.
 - The workflow does not delete AWS resources or copy DynamoDB data.
 - If the existing bot has live support data in DynamoDB, export and migrate users, tickets, and replies before switching production traffic. This scaffold does not silently discard or pretend to migrate that data.
 - Keep a backup of the DynamoDB tables until the Cloudflare deployment is verified.
