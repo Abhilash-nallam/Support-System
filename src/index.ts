@@ -95,6 +95,13 @@ function isAdmin(env: Env, fromId: string, chatType: string): boolean {
   return chatType === "private" && fromId === env.ADMIN_TELEGRAM_ID;
 }
 
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return mismatch === 0;
+}
+
 async function getUserProfile(db: D1Database, chatId: string): Promise<UserProfile | null> {
   return db.prepare("SELECT * FROM support_users WHERE user_chat_id = ?")
     .bind(chatId).first<UserProfile>();
@@ -289,11 +296,11 @@ export default {
 
     const expected = env.TELEGRAM_WEBHOOK_SECRET;
     const provided = request.headers.get("X-Telegram-Bot-Api-Secret-Token") ?? "";
-    if (!expected || !provided || provided !== expected) return json({ ok: false, error: "Forbidden" }, 403);
+    if (!expected || !provided || !constantTimeEqual(provided, expected)) return json({ ok: false, error: "Forbidden" }, 403);
 
     let update: TelegramUpdate;
     try {
-      update = await request.json<TelegramUpdate>();
+      update = await request.json() as TelegramUpdate;
     } catch {
       return json({ ok: false, error: "Invalid JSON" }, 400);
     }
