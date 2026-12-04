@@ -1,0 +1,38 @@
+name: Cut over Telegram webhook to Cloudflare
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Type CUTOVER only after Cloudflare D1 and bot tests have passed"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  register-webhook:
+    if: ${{ inputs.confirmation == 'CUTOVER' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate Worker URL
+        env:
+          CLOUDFLARE_WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL }}
+        run: |
+          case "$CLOUDFLARE_WORKER_URL" in
+            https://*) ;;
+            *) echo "::error::CLOUDFLARE_WORKER_URL must be a full HTTPS URL."; exit 1 ;;
+          esac
+
+      - name: Register Telegram webhook
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          CLOUDFLARE_WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --request POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
+            --data-urlencode "url=${CLOUDFLARE_WORKER_URL}" \
+            --data-urlencode "secret_token=${TELEGRAM_WEBHOOK_SECRET}" \
+            --data-urlencode 'allowed_updates=["message"]'
