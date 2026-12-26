@@ -204,10 +204,9 @@ Whether you have a project idea, want to collaborate, or simply want to discuss 
 <p>
   <a href="https://github.com/Abhilash-nallam"><img src="https://img.shields.io/badge/GitHub-Abhilash--nallam-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub profile" /></a>
   <a href="https://portfolio-ten-mocha-25.vercel.app/"><img src="https://img.shields.io/badge/Portfolio-Explore%20my%20work-0A66C2?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Portfolio" /></a>
-  <a href="mailto:abhilashnallam1@gmail.com"><img src="https://img.shields.io/badge/Email-Let's%20talk-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Email" /></a>
+  <a href="https://www.linkedin.com/in/nallam-abhilash-371085322/"><img src="https://img.shields.io/badge/LinkedIn-Let%E2%80%99s%20connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="Connect on LinkedIn" /></a>
 </p>
 
-**LinkedIn:** Add your profile link here once available.
 
 <sub>Designed with purpose · Built with code · Improved through ideas</sub>
 
