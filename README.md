@@ -1,104 +1,130 @@
-# BitsResources Telegram Support System
+# BitsResources Student Support Bot
 
-A PHP Telegram support bot for BitsResources, deployed on **AWS Lambda + DynamoDB**. Students contact support through Telegram; the admin can view conversations, reply, and close support records.
+A Telegram-based support system for students using **BitsResources**. Students can send questions or report issues through Telegram, and the support admin receives notifications and can reply directly in the same chat.
 
-> **Deployment branch:** `aws-lambda-dynamodb`  
-> **AWS region:** Mumbai (`ap-south-1`)  
-> **Detailed AWS setup:** See [README-AWS.md](README-AWS.md).
+<details>
+<summary>Project status</summary>
 
-## Features
+- **Status:** Live and actively used for student support
+- **Runtime:** Cloudflare Workers
+- **Database:** Cloudflare D1
+- **Language:** TypeScript
+- **Telegram bot:** [@DigitalSupportDesk_Bot](https://t.me/DigitalSupportDesk_Bot)
+- **Worker health endpoint:** https://support-system.bitsresourcesr22.workers.dev
+- **Active deployment branch:** `cloudflare-workers-d1`
 
-- Telegram webhook handled by PHP on AWS Lambda (Bref runtime).
-- DynamoDB stores student profiles, support conversations, and replies.
-- Students register their roll number before sending a support issue.
-- Messages from the same roll number are combined into one conversation.
-- Admin-only commands to list conversations, reply, and close them.
-- Webhook requests are validated with Telegram's secret-token header.
-- GitHub Actions deploys through AWS OIDC; no long-lived AWS access key is required.
+</details>
 
-## How it works
+## What it does
 
-1. A student opens the bot and sends `/start`.
-2. The student sends their roll number when prompted.
-3. The student sends a support message. The bot records it and notifies the admin.
-4. Further messages from that roll number are added to the same conversation.
-5. The admin replies from Telegram; the student receives the reply in the bot chat.
+- Students start the Telegram bot and register their roll number.
+- Students send support questions or issues directly through Telegram.
+- New messages are saved as support tickets in Cloudflare D1.
+- The admin receives a Telegram notification when a student sends a message.
+- Further messages from the same student are added to the same roll-number conversation.
+- The admin can view recent tickets, reply to students, and close tickets.
+- Students can check their ticket status.
+- Replies are delivered directly to the student's Telegram chat.
 
-**Current ticket identifier:** the student's roll number. This implementation does not create a separate random ticket ID for every message.
+## Student commands and flow
 
-## Requirements
-
-- A Telegram bot created with [@BotFather](https://t.me/BotFather).
-- An AWS account with permission to create/deploy Lambda, DynamoDB, CloudFormation, IAM roles, and CloudWatch Logs resources.
-- A GitHub repository with Actions enabled.
-- An AWS IAM role configured for GitHub Actions OIDC.
-- PHP 8.4-compatible Bref runtime and the dependencies declared in `composer.json` (installed by the workflow).
-
-## Quick setup
-
-For a full, step-by-step guide—including the OIDC trust policy and deployment details—follow **[README-AWS.md](README-AWS.md)**. In summary:
-
-1. Fork or clone this repository.
-2. Configure an AWS IAM OIDC identity provider and a role restricted to your own repository and deployment branch.
-3. Add the required repository secrets under **Settings → Secrets and variables → Actions**:
-   - `AWS_ROLE_ARN`
-   - `TELEGRAM_BOT_TOKEN`
-   - `TELEGRAM_WEBHOOK_SECRET`
-   - `ADMIN_TELEGRAM_ID`
-4. Review the IAM permissions and AWS costs before deploying.
-5. Push your reviewed changes to your deployment branch or manually run **Deploy Telegram Support Bot to AWS** from the Actions tab.
-6. Test the bot with a separate student Telegram account.
-
-Do not copy the example OIDC trust policy unchanged: replace the repository and branch subject with your own values. Never put real tokens, passwords, or AWS credentials in source files.
-
-## Telegram commands
-
-### Students
+1. Open [@DigitalSupportDesk_Bot](https://t.me/DigitalSupportDesk_Bot) and send `/start`.
+2. Enter your college roll number when prompted (8–12 letters or numbers).
+3. Send your question or support issue.
+4. Continue sending messages in the same chat; they are grouped under your roll number.
 
 | Command | Purpose |
 | --- | --- |
-| `/start` | Start the bot and see the next step |
-| `/help` | Show usage guidance |
-| `/change_roll` | Reset the saved roll number and register again |
-| `/status ROLL_NUMBER` | Check the conversation status for the registered roll number |
+| `/start` | Start the bot and register or continue |
+| `/help` | View usage instructions |
+| `/change_roll` | Register a different roll number |
+| `/status ROLL_NUMBER` | Check your support ticket status |
 
-### Admin
+**Important:** A roll number is linked to the Telegram account that first registers it. Another Telegram account cannot take over that roll number through the bot.
+
+## Admin commands
+
+The configured admin Telegram account receives notifications for new student messages.
 
 | Command | Purpose |
 | --- | --- |
-| `/tickets` | Show recent conversations |
-| `/reply ROLL_NUMBER Your reply` | Send a reply to that student's Telegram chat |
-| `/close ROLL_NUMBER` | Close the conversation |
+| `/tickets` | View the latest 20 support tickets |
+| `/reply ROLL_NUMBER Your message` | Send a reply to a student |
+| `/close ROLL_NUMBER` | Close an open support ticket |
 
-Use the student's actual roll number in admin commands. The bot only accepts admin commands from the configured admin Telegram ID in a private chat.
+Admin commands are restricted to the configured admin Telegram ID in a private Telegram chat.
 
-## Repository layout
+## Architecture
 
-- `public/index.php` — AWS Lambda webhook and support-bot logic.
-- `serverless.yml` — Lambda, Function URL, DynamoDB tables, and runtime configuration.
-- `.github/workflows/deploy-aws.yml` — GitHub Actions deployment workflow.
-- `scripts/register-webhook.php` — registers the deployed Lambda Function URL with Telegram.
-- `composer.json` — PHP dependencies.
-- `README-AWS.md` — detailed AWS deployment and IAM setup.
-- `webhook.php`, `db.php`, `telegram.php`, `schema.sql`, and related files — earlier PHP/MySQL hosting version retained for reference; they are not the AWS Lambda handler.
+```text
+Student Telegram account
+        |
+        v
+Telegram Bot API
+        |
+        v
+Cloudflare Worker (TypeScript)
+        |
+        +------> Cloudflare D1
+        |        - support_users
+        |        - support_tickets
+        |        - support_replies
+        |
+        +------> Admin Telegram notifications
+        |
+        +<------ Admin replies
+        |
+        v
+Student receives the reply in Telegram
+```
 
-## Security notes
+## Technology
 
-- Keep all real credentials in GitHub Actions secrets or the relevant hosting provider's secret store.
-- Never commit a real bot token, webhook secret, database password, or AWS access key.
-- Restrict the GitHub OIDC trust policy to your own repository and branch.
-- Do not print secrets in workflow logs.
-- If a credential has ever been committed or exposed, rotate it; deleting the file alone does not remove it from Git history.
-- Protect the bot from unauthorized webhook calls by keeping the webhook secret private.
-- Avoid sending student passwords, OTPs, or other sensitive information through support messages.
+- **Cloudflare Workers** — webhook runtime and request handling.
+- **Cloudflare D1** — stores student profiles, tickets, and replies.
+- **TypeScript** — bot and webhook implementation.
+- **Telegram Bot API** — student conversations and admin notifications.
+- **GitHub Actions** — validates and deploys the Worker.
 
-## Costs and data
+## Deployment and repository branches
 
-AWS usage may incur charges depending on current pricing, account eligibility, and usage. Configure a billing budget/alert before deploying. DynamoDB data may be deleted if the CloudFormation stack or tables are deleted; back up data before removing resources.
+The active Cloudflare implementation is maintained on `cloudflare-workers-d1`.
 
-## Contributing
+- Pushes to `cloudflare-workers-d1` run the Cloudflare deployment workflow.
+- The workflow checks TypeScript, applies D1 migrations, uploads Worker secrets, and deploys the Worker.
+- The live Telegram webhook is managed separately from ordinary deployments.
 
-Fork the repository, make changes on a separate branch, and test them with a test bot and AWS resources before deploying to a live bot. Do not test destructive infrastructure changes against production data.
+### Production safety
+
+The older `aws-lambda-dynamodb` branch is retained separately and has not been changed by this Cloudflare migration. The Cloudflare implementation uses its own D1 database. Historical AWS/DynamoDB records were not imported; this deployment handles fresh support records going forward.
+
+For the Cloudflare implementation and setup details, see [README-CLOUDFLARE.md](README-CLOUDFLARE.md). The legacy AWS deployment guide is [README-AWS.md](README-AWS.md).
+
+## Configuration
+
+The Cloudflare deployment uses GitHub Actions secrets:
+
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+- `TELEGRAM_BOT_TOKEN`
+- `TELEGRAM_WEBHOOK_SECRET`
+- `ADMIN_TELEGRAM_ID`
+
+The Worker URL is configured through the repository variable `CLOUDFLARE_WORKER_URL` for the webhook cutover workflow.
+
+**Never commit bot tokens, webhook secrets, admin IDs, or Cloudflare API tokens to the repository.** Keep them in GitHub Actions secrets or the appropriate secret store.
+
+## Health check
+
+Open the Worker URL in a browser:
+
+https://support-system.bitsresourcesr22.workers.dev
+
+A healthy Worker returns a JSON response identifying the service as **BitsResources Telegram Support Bot** running on **Cloudflare Workers**.
+
+## Support
+
+Students can contact BitsResources support through [@DigitalSupportDesk_Bot](https://t.me/DigitalSupportDesk_Bot).
 
 ## License
 
